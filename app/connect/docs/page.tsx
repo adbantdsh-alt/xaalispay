@@ -189,6 +189,7 @@ export default function ConnectDocsPage() {
             <a className="docs-nav-sub" href="#after-delay">Filet — after_delay</a>
             <a className="docs-nav-sub" href="#split-releases">Libération partielle</a>
             <a className="docs-nav-sub" href="#statuts">Cycle de vie &amp; statuts</a>
+            <a className="docs-nav-sub" href="#mode-test">Mode test (bac à sable)</a>
           </div>
           <div className="docs-nav-group">
             <div className="docs-nav-label">Référence</div>
@@ -357,11 +358,60 @@ export default function ConnectDocsPage() {
               <code>/connect/portal</code>) pour gérer vos clés et vos webhooks vous-même.
             </li>
           </ol>
-          <Callout kind="info">
-            Mode test et mode live sont <strong>la même API, le même environnement</strong> —
-            seule la clé change de préfixe. Il n&apos;y a pas de bac à sable séparé : testez avec
-            de petits montants réels ou coordonnez-vous avec XaalisPay pour du mode test.
-          </Callout>
+          <h2 className="docs-h2" id="mode-test">Mode test (bac à sable)</h2>
+          <p>
+            Une clé <code>sk_test_…</code> travaille dans un <strong>bac à sable</strong> : même
+            API, mêmes URLs, mais <strong>aucun argent réel</strong>. Aucun appel n&apos;est fait au
+            prestataire de paiement ni à l&apos;opérateur SMS ; paiements et retraits sont simulés.
+          </p>
+          <ul>
+            <li>
+              <strong>Données séparées</strong> : comptes, transactions et endpoints webhook créés
+              avec une clé test ne sont visibles qu&apos;avec une clé test (et inversement pour le
+              live). Un même <code>external_ref</code> peut exister dans les deux modes. Chaque
+              objet porte <code>&quot;livemode&quot;: true | false</code>, de même que le corps de
+              chaque webhook.
+            </li>
+            <li>
+              <strong>Clés live</strong> : une plateforme reçoit d&apos;abord des clés test. Les
+              clés <code>sk_live_…</code> ne fonctionnent qu&apos;une fois le live activé par
+              XaalisPay (sinon <code>403</code> « Mode live non activé »).
+            </li>
+            <li>
+              <strong>Portail</strong> : l&apos;en-tête <code>X-XaalisPay-Mode: test | live</code>{" "}
+              choisit le mode affiché ; par défaut, live si votre plateforme est activée, sinon test.
+            </li>
+          </ul>
+
+          <h3 className="docs-h3">Paiement simulé — numéros de test</h3>
+          <p>
+            Avec <code>initiate_charge: true</code>, la transaction reçoit un{" "}
+            <code>checkout_url</code> de test et <code>payment_provider: &quot;sandbox&quot;</code>.
+            L&apos;issue dépend de la <strong>fin du numéro</strong> <code>payer.phone</code> et
+            arrive quelques secondes plus tard, avec les mêmes webhooks qu&apos;en live :
+          </p>
+          <div className="docs-table-wrap">
+            <table className="docs-table">
+              <thead>
+                <tr><th>Numéro se terminant par</th><th>Résultat</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>n&apos;importe quoi d&apos;autre</td><td>Paiement réussi → <code>funded</code> (<code>transaction.funded</code>)</td></tr>
+                <tr><td><code>0001</code></td><td>Paiement refusé → <code>cancelled</code> (<code>transaction.payment_failed</code>)</td></tr>
+                <tr><td><code>0002</code></td><td>Reste en <code>pending_payment</code> jusqu&apos;à un appel à <code>simulate-payment</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Pour forcer l&apos;issue d&apos;une transaction de test (clé test uniquement, <code>404</code> en live) :</p>
+          <Code lang="bash">{`curl -X POST $XAALISPAY_API/api/v1/connect/transactions/$TXN_ID/simulate-payment \\
+  -H "Authorization: Bearer $SK" -H "Content-Type: application/json" \\
+  -d '{"outcome": "succeeded"}'   # ou "failed"`}</Code>
+          <p>
+            <strong>Retraits de test</strong> : réussis immédiatement (<code>payout.succeeded</code>),
+            sauf numéro de versement se terminant par <code>0001</code> (échec simulé, solde
+            recrédité, <code>payout.failed</code>). <strong>Code de livraison</strong> : aucun SMS
+            n&apos;est envoyé en test ; lisez le code dans <code>delivery_code</code>.
+          </p>
 
           <h2 className="docs-h2" id="comptes-connectes">Comptes connectés — types, hiérarchie et mise à jour</h2>
           <p>Un compte connecté (<code>ConnectedAccount</code>) porte un <code>kind</code> :</p>

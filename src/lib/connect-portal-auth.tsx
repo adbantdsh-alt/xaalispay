@@ -4,9 +4,11 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { extractApiError } from "./api-client";
 import {
   getPortalApiAccessToken,
+  getPortalMode,
   portalApiFetch,
   refreshPortalAccessToken,
   setPortalApiAccessToken,
+  setPortalMode,
 } from "./connect-portal-api-client";
 
 export interface PortalUser {
@@ -17,6 +19,8 @@ export interface PortalUser {
   platform_id: string;
   platform_name: string;
   platform_slug: string;
+  /** Live activé par XaalisPay : sinon le portail ne montre que le mode test. */
+  platform_live_enabled: boolean;
 }
 
 interface PortalAuthResult {
@@ -34,10 +38,18 @@ interface PortalAuthContextValue {
 
 const PortalAuthContext = createContext<PortalAuthContextValue | null>(null);
 
+/** Un mode « live » mémorisé n'a plus de sens si la plateforme n'est pas
+ * (ou plus) activée en live : on revient au défaut serveur (test). */
+function syncModeWithUser(user: PortalUser | null) {
+  if (user && !user.platform_live_enabled && getPortalMode() === "live") setPortalMode(null);
+}
+
 async function fetchMe(): Promise<PortalUser | null> {
   const res = await portalApiFetch("/api/v1/connect/portal/me");
   if (!res.ok) return null;
-  return res.json();
+  const me: PortalUser = await res.json();
+  syncModeWithUser(me);
+  return me;
 }
 
 export function PortalAuthProvider({ children }: { children: ReactNode }) {
@@ -71,6 +83,7 @@ export function PortalAuthProvider({ children }: { children: ReactNode }) {
       return { ok: false, error: extractApiError(data, "Connexion échouée") };
     }
     setPortalApiAccessToken(data.access);
+    syncModeWithUser(data.user);
     setUser(data.user);
     return { ok: true };
   }, []);
