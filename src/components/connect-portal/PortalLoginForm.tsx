@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { usePortalAuth } from "@/lib/connect-portal-auth";
@@ -86,6 +87,10 @@ export function PortalLoginForm() {
           {loading ? "Connexion…" : "Se connecter"}
         </button>
       </form>
+
+      <p className="text-muted mt-6 text-sm" style={{ textAlign: "center" }}>
+        Pas encore de compte ? <Link href="/connect/portal/signup" className="underline">Créer un compte</Link>
+      </p>
     </div>
   );
 }

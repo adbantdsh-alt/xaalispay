@@ -1,5 +1,6 @@
 "use client";
 
+import { usePortalAuth } from "@/lib/connect-portal-auth";
 import { useEffect, useState } from "react";
 import { extractApiError } from "@/lib/api-client";
 import { portalApiFetch } from "@/lib/connect-portal-api-client";
@@ -9,6 +10,7 @@ export function PortalApiKeysPage() {
   const [keys, setKeys] = useState<PortalAPIKey[]>([]);
   const [loading, setLoading] = useState(true);
   const [label, setLabel] = useState("");
+  const { user } = usePortalAuth();
   const [mode, setMode] = useState<"test" | "live">("test");
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
@@ -92,7 +94,8 @@ export function PortalApiKeysPage() {
               onChange={(e) => setMode(e.target.value as "test" | "live")}
             >
               <option value="test">Test</option>
-              <option value="live">Live</option>
+              {/* Live proposé seulement une fois activé par XaalisPay (sinon 403). */}
+              {user?.platform_live_enabled && <option value="live">Live</option>}
             </select>
           </div>
           <button type="submit" className="btn-primary" disabled={creating}>

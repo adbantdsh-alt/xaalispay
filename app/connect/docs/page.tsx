@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { buildPageMetadata } from "@/lib/seo";
 import { CopyButton } from "@/components/ui/CopyButton";
 
@@ -225,12 +226,14 @@ export default function ConnectDocsPage() {
           {/* Source unique de vérité pour l'onboarding : les autres docs (dont
               xaalispay-backend/docs/connect/*.md) renvoient ici via #onboarding. */}
           <div id="onboarding" style={{ scrollMarginTop: "1.5rem" }}>
-          <Callout kind="info" title="Onboarding — pas de self-service">
-            XaalisPay Connect n&apos;a pas d&apos;inscription automatique : contactez
-            XaalisPay pour être onboardé. Une fois votre <code>Platform</code> créée, vous
-            recevez une clé API (<code>sk_test_…</code> ou <code>sk_live_…</code>), et si vous
-            voulez gérer vos clés et webhooks vous-même par la suite, un accès au portail
-            self-serve (email + mot de passe).
+          <Callout kind="info" title="Onboarding">
+            Créez votre compte sur <Link href="/connect/portal/signup">/connect/portal/signup</Link>{" "}
+            (numéro mobile vérifié par code, acceptation des conditions d&apos;utilisation) : vous
+            accédez aussitôt au portail et créez vos clés <code>sk_test_…</code> pour intégrer
+            en <a href="#mode-test">mode test</a>. Les paiements réels (clés{" "}
+            <code>sk_live_…</code>) sont activés par XaalisPay après validation de votre
+            plateforme. Si l&apos;inscription en ligne n&apos;est pas encore ouverte, demandez un
+            accès : XaalisPay crée votre plateforme et vous transmet vos accès.
           </Callout>
           </div>
 
@@ -347,17 +350,10 @@ export default function ConnectDocsPage() {
           </p>
 
           <h3 className="docs-h3">Onboarding</h3>
-          <ol>
-            <li>
-              Un ingénieur XaalisPay crée votre <code>Platform</code> et vous transmet une{" "}
-              <strong>clé API</strong> (<code>sk_test_…</code> en test, <code>sk_live_…</code>{" "}
-              en live) — voir <a href="#authentification">Authentification</a>.
-            </li>
-            <li>
-              Optionnellement, un accès au <strong>portail self-serve</strong> (
-              <code>/connect/portal</code>) pour gérer vos clés et vos webhooks vous-même.
-            </li>
-          </ol>
+          <p>
+            Voir <a href="#onboarding">Onboarding</a> en haut de page, puis{" "}
+            <a href="#authentification">Authentification</a> pour l&apos;usage des clés API.
+          </p>
           <h2 className="docs-h2" id="mode-test">Mode test (bac à sable)</h2>
           <p>
             Une clé <code>sk_test_…</code> travaille dans un <strong>bac à sable</strong> : même
@@ -747,8 +743,8 @@ pending_payment ─┴─ transaction.funded ─► funded              cancelle
           <p>
             Le portail (<code>/connect/portal</code>) est un accès web pour un humain de votre
             équipe : consulter transactions et soldes, gérer clés API et endpoints webhook. Pour
-            obtenir un accès, voir <a href="#onboarding">Onboarding</a>. Le mot de passe
-            temporaire doit être changé à la première connexion.
+            obtenir un accès, voir <a href="#onboarding">Onboarding</a>. Un compte créé par
+            XaalisPay reçoit un mot de passe temporaire, à changer à la première connexion.
           </p>
           <p>
             Un token portail est un JWT distinct des clés API : il ne donne accès qu&apos;à

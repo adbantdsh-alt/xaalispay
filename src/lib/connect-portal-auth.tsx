@@ -23,6 +23,19 @@ export interface PortalUser {
   platform_live_enabled: boolean;
 }
 
+/** Inscription self-service (voir backend apps/connect/signup.py). */
+export interface PortalSignupPayload {
+  company: string;
+  contact_name: string;
+  email: string;
+  password: string;
+  phone: string;
+  ticket: string;
+  country: string;
+  website: string;
+  accept_terms: boolean;
+}
+
 interface PortalAuthResult {
   ok: boolean;
   error?: string;
@@ -32,6 +45,7 @@ interface PortalAuthContextValue {
   user: PortalUser | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<PortalAuthResult>;
+  signup: (payload: PortalSignupPayload) => Promise<PortalAuthResult>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -88,6 +102,22 @@ export function PortalAuthProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   }, []);
 
+  const signup = useCallback(async (payload: PortalSignupPayload): Promise<PortalAuthResult> => {
+    const res = await fetch("/api/connect-portal/auth/signup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, error: extractApiError(data, "Inscription impossible") };
+    }
+    setPortalApiAccessToken(data.access);
+    syncModeWithUser(data.user);
+    setUser(data.user);
+    return { ok: true };
+  }, []);
+
   const logout = useCallback(async () => {
     await fetch("/api/connect-portal/auth/logout", { method: "POST" }).catch(() => {});
     setPortalApiAccessToken(null);
@@ -101,7 +131,7 @@ export function PortalAuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <PortalAuthContext.Provider value={{ user, loading, login, logout, refreshUser }}>
+    <PortalAuthContext.Provider value={{ user, loading, login, signup, logout, refreshUser }}>
       {children}
     </PortalAuthContext.Provider>
   );
