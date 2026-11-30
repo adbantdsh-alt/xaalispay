@@ -221,6 +221,9 @@ export default function ConnectDocsPage() {
             elle-même.
           </p>
 
+          {/* Source unique de vérité pour l'onboarding : les autres docs (dont
+              xaalispay-backend/docs/connect/*.md) renvoient ici via #onboarding. */}
+          <div id="onboarding" style={{ scrollMarginTop: "1.5rem" }}>
           <Callout kind="info" title="Onboarding — pas de self-service">
             XaalisPay Connect n&apos;a pas d&apos;inscription automatique : contactez
             XaalisPay pour être onboardé. Une fois votre <code>Platform</code> créée, vous
@@ -228,6 +231,7 @@ export default function ConnectDocsPage() {
             voulez gérer vos clés et webhooks vous-même par la suite, un accès au portail
             self-serve (email + mot de passe).
           </Callout>
+          </div>
 
           <h3 className="docs-h3">Dans cette page</h3>
           <ul>
@@ -692,10 +696,9 @@ pending_payment ─┴─ transaction.funded ─► funded              cancelle
           <h2 className="docs-h2" id="portail">Portail self-serve</h2>
           <p>
             Le portail (<code>/connect/portal</code>) est un accès web pour un humain de votre
-            équipe : consulter transactions et soldes, gérer clés API et endpoints webhook. Ce
-            n&apos;est <strong>pas</strong> un mécanisme d&apos;auto-inscription — un compte
-            portail est créé par XaalisPay à votre demande (email + mot de passe temporaire,
-            changement forcé à la première connexion).
+            équipe : consulter transactions et soldes, gérer clés API et endpoints webhook. Pour
+            obtenir un accès, voir <a href="#onboarding">Onboarding</a>. Le mot de passe
+            temporaire doit être changé à la première connexion.
           </p>
           <p>
             Un token portail est un JWT distinct des clés API : il ne donne accès qu&apos;à
