@@ -419,8 +419,13 @@ export interface ConnectPlatformDetail {
     xaalispayFeePercent: string;
     xaalispayPayoutFeePercent: string;
     isActive: boolean;
+    liveEnabled: boolean;
+    selfSignup: boolean;
     createdAt: string;
   };
+  /** Indicateurs de risque 30 j (voir AdminConnectRisk.tsx). */
+  risk: import("./AdminConnectRisk").PlatformRisk;
+  recentAuditEvents: { action: string; target: string; actor_email: string; created_at: string }[];
   balances: ConnectSplitBalances;
   revenueTotal: number;
   bictorysFeesTotal: number;

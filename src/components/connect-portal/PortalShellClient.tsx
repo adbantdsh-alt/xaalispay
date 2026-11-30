@@ -4,11 +4,13 @@ import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { usePortalAuth } from "@/lib/connect-portal-auth";
 import { PortalSidebar } from "./PortalSidebar";
+import { usePortalMode } from "./usePortalMode";
 
 const FORCE_CHANGE_PASSWORD_PATH = "/connect/portal/change-password";
 
 export function PortalShellClient({ children }: { children: React.ReactNode }) {
   const { user, loading } = usePortalAuth();
+  const mode = usePortalMode();
   const pathname = usePathname();
   const router = useRouter();
 
@@ -42,6 +44,22 @@ export function PortalShellClient({ children }: { children: React.ReactNode }) {
     <div className="admin-shell">
       <PortalSidebar />
       <div className="admin-content-wrapper">
+        {mode === "test" && (
+          <div
+            role="status"
+            style={{
+              background: "#fef3c7",
+              color: "#92400e",
+              borderBottom: "1px solid #fcd34d",
+              padding: "0.5rem 1.25rem",
+              fontSize: "0.85rem",
+              fontWeight: 600,
+            }}
+          >
+            Mode test : données du bac à sable, aucun argent réel.
+            {!user.platform_live_enabled && " Le live sera activé par XaalisPay après validation."}
+          </div>
+        )}
         <main className="admin-main">{children}</main>
       </div>
     </div>

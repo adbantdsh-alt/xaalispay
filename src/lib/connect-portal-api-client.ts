@@ -16,6 +16,29 @@ export function getPortalApiAccessToken(): string | null {
   return currentPortalAccessToken;
 }
 
+/** Mode des données du portail (bac à sable ou argent réel), envoyé à
+ * l'API dans l'en-tête X-XaalisPay-Mode. `null` = défaut serveur (live si la
+ * plateforme est activée en live, sinon test). Mémorisé par navigateur. */
+export type PortalMode = "test" | "live";
+const PORTAL_MODE_STORAGE_KEY = "xaalispay-connect-portal-mode";
+const PORTAL_MODE_HEADER = "X-XaalisPay-Mode";
+// /me ne porte jamais le mode : il doit toujours répondre, même si le mode
+// mémorisé n'est plus autorisé (live désactivé entre-temps), sinon la
+// session tomberait en boucle sur la page de connexion.
+const PATHS_WITHOUT_MODE = ["/api/v1/connect/portal/me"];
+
+export function getPortalMode(): PortalMode | null {
+  if (typeof window === "undefined") return null;
+  const raw = window.localStorage.getItem(PORTAL_MODE_STORAGE_KEY);
+  return raw === "test" || raw === "live" ? raw : null;
+}
+
+export function setPortalMode(mode: PortalMode | null) {
+  if (typeof window === "undefined") return;
+  if (mode) window.localStorage.setItem(PORTAL_MODE_STORAGE_KEY, mode);
+  else window.localStorage.removeItem(PORTAL_MODE_STORAGE_KEY);
+}
+
 export async function refreshPortalAccessToken(): Promise<string | null> {
   if (!refreshPromise) {
     refreshPromise = runRefresh().finally(() => {
@@ -60,6 +83,10 @@ export async function portalApiFetch(
   const headers = new Headers(init.headers);
   if (currentPortalAccessToken) {
     headers.set("Authorization", `Bearer ${currentPortalAccessToken}`);
+  }
+  const mode = getPortalMode();
+  if (mode && !PATHS_WITHOUT_MODE.includes(path) && !headers.has(PORTAL_MODE_HEADER)) {
+    headers.set(PORTAL_MODE_HEADER, mode);
   }
   if (init.body && typeof init.body === "string" && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");

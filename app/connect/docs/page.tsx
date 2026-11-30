@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { buildPageMetadata } from "@/lib/seo";
 import { CopyButton } from "@/components/ui/CopyButton";
 
@@ -189,12 +190,14 @@ export default function ConnectDocsPage() {
             <a className="docs-nav-sub" href="#after-delay">Filet — after_delay</a>
             <a className="docs-nav-sub" href="#split-releases">Libération partielle</a>
             <a className="docs-nav-sub" href="#statuts">Cycle de vie &amp; statuts</a>
+            <a className="docs-nav-sub" href="#mode-test">Mode test (bac à sable)</a>
           </div>
           <div className="docs-nav-group">
             <div className="docs-nav-label">Référence</div>
             <a href="#authentification">Authentification</a>
             <a className="docs-nav-sub" href="#cles-api">Clés API</a>
             <a className="docs-nav-sub" href="#portail">Portail self-serve</a>
+            <a className="docs-nav-sub" href="#equipe">Équipe &amp; sécurité</a>
             <a href="#webhooks">Webhooks</a>
             <a className="docs-nav-sub" href="#signature">Vérifier la signature</a>
             <a className="docs-nav-sub" href="#evenements">Catalogue d&apos;événements</a>
@@ -221,13 +224,19 @@ export default function ConnectDocsPage() {
             elle-même.
           </p>
 
-          <Callout kind="info" title="Onboarding — pas de self-service">
-            XaalisPay Connect n&apos;a pas d&apos;inscription automatique : contactez
-            XaalisPay pour être onboardé. Une fois votre <code>Platform</code> créée, vous
-            recevez une clé API (<code>sk_test_…</code> ou <code>sk_live_…</code>), et si vous
-            voulez gérer vos clés et webhooks vous-même par la suite, un accès au portail
-            self-serve (email + mot de passe).
+          {/* Source unique de vérité pour l'onboarding : les autres docs (dont
+              xaalispay-backend/docs/connect/*.md) renvoient ici via #onboarding. */}
+          <div id="onboarding" style={{ scrollMarginTop: "1.5rem" }}>
+          <Callout kind="info" title="Onboarding">
+            Créez votre compte sur <Link href="/connect/portal/signup">/connect/portal/signup</Link>{" "}
+            (numéro mobile vérifié par code, acceptation des conditions d&apos;utilisation) : vous
+            accédez aussitôt au portail et créez vos clés <code>sk_test_…</code> pour intégrer
+            en <a href="#mode-test">mode test</a>. Les paiements réels (clés{" "}
+            <code>sk_live_…</code>) sont activés par XaalisPay après validation de votre
+            plateforme. Si l&apos;inscription en ligne n&apos;est pas encore ouverte, demandez un
+            accès : XaalisPay crée votre plateforme et vous transmet vos accès.
           </Callout>
+          </div>
 
           <h3 className="docs-h3">Dans cette page</h3>
           <ul>
@@ -342,22 +351,64 @@ export default function ConnectDocsPage() {
           </p>
 
           <h3 className="docs-h3">Onboarding</h3>
-          <ol>
+          <p>
+            Voir <a href="#onboarding">Onboarding</a> en haut de page, puis{" "}
+            <a href="#authentification">Authentification</a> pour l&apos;usage des clés API.
+          </p>
+          <h2 className="docs-h2" id="mode-test">Mode test (bac à sable)</h2>
+          <p>
+            Une clé <code>sk_test_…</code> travaille dans un <strong>bac à sable</strong> : même
+            API, mêmes URLs, mais <strong>aucun argent réel</strong>. Aucun appel n&apos;est fait au
+            prestataire de paiement ni à l&apos;opérateur SMS ; paiements et retraits sont simulés.
+          </p>
+          <ul>
             <li>
-              Un ingénieur XaalisPay crée votre <code>Platform</code> et vous transmet une{" "}
-              <strong>clé API</strong> (<code>sk_test_…</code> en test, <code>sk_live_…</code>{" "}
-              en live) — voir <a href="#authentification">Authentification</a>.
+              <strong>Données séparées</strong> : comptes, transactions et endpoints webhook créés
+              avec une clé test ne sont visibles qu&apos;avec une clé test (et inversement pour le
+              live). Un même <code>external_ref</code> peut exister dans les deux modes. Chaque
+              objet porte <code>&quot;livemode&quot;: true | false</code>, de même que le corps de
+              chaque webhook.
             </li>
             <li>
-              Optionnellement, un accès au <strong>portail self-serve</strong> (
-              <code>/connect/portal</code>) pour gérer vos clés et vos webhooks vous-même.
+              <strong>Clés live</strong> : une plateforme reçoit d&apos;abord des clés test. Les
+              clés <code>sk_live_…</code> ne fonctionnent qu&apos;une fois le live activé par
+              XaalisPay (sinon <code>403</code> « Mode live non activé »).
             </li>
-          </ol>
-          <Callout kind="info">
-            Mode test et mode live sont <strong>la même API, le même environnement</strong> —
-            seule la clé change de préfixe. Il n&apos;y a pas de bac à sable séparé : testez avec
-            de petits montants réels ou coordonnez-vous avec XaalisPay pour du mode test.
-          </Callout>
+            <li>
+              <strong>Portail</strong> : l&apos;en-tête <code>X-XaalisPay-Mode: test | live</code>{" "}
+              choisit le mode affiché ; par défaut, live si votre plateforme est activée, sinon test.
+            </li>
+          </ul>
+
+          <h3 className="docs-h3">Paiement simulé — numéros de test</h3>
+          <p>
+            Avec <code>initiate_charge: true</code>, la transaction reçoit un{" "}
+            <code>checkout_url</code> de test et <code>payment_provider: &quot;sandbox&quot;</code>.
+            L&apos;issue dépend de la <strong>fin du numéro</strong> <code>payer.phone</code> et
+            arrive quelques secondes plus tard, avec les mêmes webhooks qu&apos;en live :
+          </p>
+          <div className="docs-table-wrap">
+            <table className="docs-table">
+              <thead>
+                <tr><th>Numéro se terminant par</th><th>Résultat</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>n&apos;importe quoi d&apos;autre</td><td>Paiement réussi → <code>funded</code> (<code>transaction.funded</code>)</td></tr>
+                <tr><td><code>0001</code></td><td>Paiement refusé → <code>cancelled</code> (<code>transaction.payment_failed</code>)</td></tr>
+                <tr><td><code>0002</code></td><td>Reste en <code>pending_payment</code> jusqu&apos;à un appel à <code>simulate-payment</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Pour forcer l&apos;issue d&apos;une transaction de test (clé test uniquement, <code>404</code> en live) :</p>
+          <Code lang="bash">{`curl -X POST $XAALISPAY_API/api/v1/connect/transactions/$TXN_ID/simulate-payment \\
+  -H "Authorization: Bearer $SK" -H "Content-Type: application/json" \\
+  -d '{"outcome": "succeeded"}'   # ou "failed"`}</Code>
+          <p>
+            <strong>Retraits de test</strong> : réussis immédiatement (<code>payout.succeeded</code>),
+            sauf numéro de versement se terminant par <code>0001</code> (échec simulé, solde
+            recrédité, <code>payout.failed</code>). <strong>Code de livraison</strong> : aucun SMS
+            n&apos;est envoyé en test ; lisez le code dans <code>delivery_code</code>.
+          </p>
 
           <h2 className="docs-h2" id="comptes-connectes">Comptes connectés — types, hiérarchie et mise à jour</h2>
           <p>Un compte connecté (<code>ConnectedAccount</code>) porte un <code>kind</code> :</p>
@@ -676,26 +727,37 @@ pending_payment ─┴─ transaction.funded ─► funded              cancelle
             <li>La clé n&apos;est montrée <strong>qu&apos;une fois</strong>, à sa création. XaalisPay ne stocke que son hash — en cas de perte, il faut en régénérer une.</li>
             <li>Requête sans clé valide → <code>401</code>. Une clé révoquée est traitée comme invalide, même <code>401</code>.</li>
           </ul>
-          <Callout kind="danger" title="Scopes non appliqués">
-            <code>scopes</code> existe sur la clé à la création mais n&apos;est pas encore
-            appliqué côté serveur : n&apos;importe quelle clé active a accès à toute l&apos;API
-            de sa plateforme, quels que soient les scopes déclarés. Ne construisez pas de
-            contrôle d&apos;accès dessus pour l&apos;instant.
-          </Callout>
+          <h3 className="docs-h3" id="scopes">Permissions d&apos;une clé (scopes)</h3>
+          <p>
+            Une clé <strong>sans scope</strong> a accès à toute l&apos;API de votre plateforme. Pour
+            limiter une clé (ex. un service qui ne fait que lire), choisissez ses scopes à la
+            création ; une requête hors permissions répond <code>403</code>.
+          </p>
+          <div className="docs-table-wrap">
+            <table className="docs-table">
+              <thead><tr><th>Scope</th><th>Autorise</th></tr></thead>
+              <tbody>
+                <tr><td><code>read</code></td><td>Toutes les lectures (<code>GET</code>).</td></tr>
+                <tr><td><code>accounts:write</code></td><td>Créer / modifier des comptes connectés.</td></tr>
+                <tr><td><code>transactions:write</code></td><td>Créer des transactions, simuler un paiement (test), renvoyer le code de livraison.</td></tr>
+                <tr><td><code>funds:write</code></td><td>Libérer, rembourser, contester, confirmer une livraison, retirer (payouts).</td></tr>
+                <tr><td><code>webhooks:write</code></td><td>Créer des endpoints webhook.</td></tr>
+              </tbody>
+            </table>
+          </div>
 
           <h3 className="docs-h3">Rotation</h3>
           <ul>
             <li><strong>Sans portail</strong> : contactez XaalisPay pour générer une nouvelle clé et révoquer l&apos;ancienne.</li>
-            <li><strong>Avec portail</strong> : <span className="docs-method docs-method-post">POST</span><code>/connect/portal/api-keys</code> (création, secret montré une fois) et <span className="docs-method docs-method-post">POST</span><code>/connect/portal/api-keys/{"{id}"}/revoke</code> — la révocation est immédiate et irréversible.</li>
+            <li><strong>Avec portail</strong> : <span className="docs-method docs-method-post">POST</span><code>/connect/portal/api-keys</code> <code>{"{label, mode, scopes}"}</code> (création, secret montré une fois) et <span className="docs-method docs-method-post">POST</span><code>/connect/portal/api-keys/{"{id}"}/revoke</code> — la révocation est immédiate et irréversible.</li>
           </ul>
 
           <h2 className="docs-h2" id="portail">Portail self-serve</h2>
           <p>
             Le portail (<code>/connect/portal</code>) est un accès web pour un humain de votre
-            équipe : consulter transactions et soldes, gérer clés API et endpoints webhook. Ce
-            n&apos;est <strong>pas</strong> un mécanisme d&apos;auto-inscription — un compte
-            portail est créé par XaalisPay à votre demande (email + mot de passe temporaire,
-            changement forcé à la première connexion).
+            équipe : consulter transactions et soldes, gérer clés API et endpoints webhook. Pour
+            obtenir un accès, voir <a href="#onboarding">Onboarding</a>. Un compte créé par
+            XaalisPay reçoit un mot de passe temporaire, à changer à la première connexion.
           </p>
           <p>
             Un token portail est un JWT distinct des clés API : il ne donne accès qu&apos;à
@@ -704,6 +766,32 @@ pending_payment ─┴─ transaction.funded ─► funded              cancelle
             serveur-à-serveur durable, préférez une clé API — le token portail expire (30 min)
             et suppose un flux de refresh, une clé API non.
           </p>
+
+          <h3 className="docs-h3" id="equipe">Équipe, rôles et sécurité</h3>
+          <ul>
+            <li>
+              <strong>Rôles</strong> — <em>Propriétaire</em> : tout, y compris gérer les
+              propriétaires ; <em>Administrateur</em> : tout sauf les propriétaires ;{" "}
+              <em>Développeur</em> : clés API, webhooks et données, sans mouvements de fonds
+              (libération, remboursement, litige, retrait) ni équipe ; <em>Lecture seule</em>.
+              Une action hors rôle répond <code>403</code>. Les clés API ne sont pas concernées
+              (voir <a href="#scopes">scopes</a>).
+            </li>
+            <li>
+              <strong>Invitations</strong> — un propriétaire ou administrateur crée un lien
+              d&apos;invitation à usage unique (valable 7 jours) et le transmet lui-même à la
+              personne invitée.
+            </li>
+            <li>
+              <strong>Double authentification</strong> — chaque membre peut l&apos;activer
+              (application TOTP : Google Authenticator, Authy…) ; 8 codes de secours sont
+              fournis à l&apos;activation. Elle est alors demandée à chaque connexion.
+            </li>
+            <li>
+              <strong>Journal d&apos;activité</strong> — clés, webhooks, équipe, sécurité :
+              consultable par les propriétaires et administrateurs.
+            </li>
+          </ul>
 
           <h3 className="docs-h3">Endpoints portail (<code>/api/v1/connect/portal/…</code>)</h3>
           <div className="docs-table-wrap">
@@ -719,6 +807,9 @@ pending_payment ─┴─ transaction.funded ─► funded              cancelle
                 <tr><td><span className="docs-method docs-method-post">POST</span><code>api-keys/{"{id}"}/revoke</code></td><td>Révoque une clé.</td></tr>
                 <tr><td><span className="docs-method docs-method-get">GET</span>/<span className="docs-method docs-method-patch">PATCH</span><code>webhook-endpoints/{"{id}"}</code></td><td>Détail / édition (URL, activé, événements souscrits).</td></tr>
                 <tr><td><span className="docs-method docs-method-get">GET</span><code>webhook-endpoints/{"{id}"}/deliveries</code></td><td>200 dernières tentatives de livraison.</td></tr>
+                <tr><td><span className="docs-method docs-method-post">POST</span><code>webhook-endpoints/{"{id}"}/deliveries/{"{delivery_id}"}/resend</code></td><td>Renvoie une livraison (même <code>id</code> d&apos;événement : votre idempotence s&apos;applique).</td></tr>
+                <tr><td><span className="docs-method docs-method-post">POST</span><code>webhook-endpoints/{"{id}"}/test</code></td><td>Envoie un événement <code>webhook.test</code> signé, quels que soient les événements souscrits.</td></tr>
+                <tr><td><span className="docs-method docs-method-post">POST</span><code>auth/login/mfa</code></td><td><code>{"{mfa_token, code}"}</code> — 2e étape si <code>auth/login</code> a répondu <code>{"{mfa_required: true, mfa_token}"}</code>.</td></tr>
               </tbody>
             </table>
           </div>
@@ -812,6 +903,7 @@ X-XaalisPay-Event: transaction.released
                 <tr><td><code>transaction.disputed</code></td><td>La transaction est bloquée en litige (<code>/dispute</code>).</td></tr>
                 <tr><td><code>payout.succeeded</code></td><td>Un retrait vers l&apos;opérateur mobile money a réussi.</td></tr>
                 <tr><td><code>payout.failed</code></td><td>Un retrait a échoué (solde recrédité automatiquement).</td></tr>
+                <tr><td><code>webhook.test</code></td><td>Événement de test envoyé depuis le portail (aucun effet ; à acquitter en 2xx).</td></tr>
               </tbody>
             </table>
           </div>

@@ -19,6 +19,11 @@ export async function POST(request: Request) {
   if (!tokenRes.ok) {
     return NextResponse.json(tokenData, { status: tokenRes.status });
   }
+  // Double authentification active : pas encore de jetons, seulement un
+  // mfa_token de 5 min à échanger avec le code (route login/mfa voisine).
+  if (tokenData.mfa_required) {
+    return NextResponse.json({ mfa_required: true, mfa_token: tokenData.mfa_token });
+  }
 
   const response = NextResponse.json({ access: tokenData.access, user: tokenData.user });
   response.cookies.set(CONNECT_PORTAL_REFRESH_COOKIE_NAME, tokenData.refresh, {
