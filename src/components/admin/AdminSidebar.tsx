@@ -10,6 +10,7 @@ import {
   LineChart,
   Layers,
   ShieldAlert,
+  ShieldCheck,
   Banknote,
   Undo2,
   Users,
@@ -66,6 +67,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { href: "/admin/connect/analytics", label: "Analytics Connect", icon: LineChart },
       { href: "/admin/connect/platforms", label: "Plateformes", icon: Layers },
       { href: "/admin/connect/requests", label: "Demandes bêta", icon: Inbox },
+      { href: "/admin/connect/activations", label: "Activations live", icon: ShieldCheck },
     ],
   },
 ];

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { KeyRound, LayoutDashboard, ListOrdered, LogOut, Webhook } from "lucide-react";
+import { KeyRound, LayoutDashboard, ListOrdered, LogOut, ShieldCheck, Webhook } from "lucide-react";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { usePortalAuth } from "@/lib/connect-portal-auth";
 import { setPortalMode, type PortalMode } from "@/lib/connect-portal-api-client";
@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   { href: "/connect/portal/transactions", label: "Transactions", icon: ListOrdered },
   { href: "/connect/portal/api-keys", label: "Clés API", icon: KeyRound },
   { href: "/connect/portal/webhooks", label: "Webhooks", icon: Webhook },
+  { href: "/connect/portal/activation", label: "Paiements réels", icon: ShieldCheck },
 ];
 
 export function PortalSidebar() {
