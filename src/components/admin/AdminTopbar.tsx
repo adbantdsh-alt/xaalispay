@@ -21,6 +21,7 @@ const PAGE_META: Record<string, [string, string]> = {
   "/admin/connect/platforms": ["Connect", "Plateformes"],
   "/admin/connect/requests": ["Connect", "Demandes bêta"],
   "/admin/connect/activations": ["Connect", "Activations live"],
+  "/admin/connect/risk": ["Connect", "Risque"],
   "/admin/profile": ["Compte", "Mon profil"],
   "/admin/change-password": ["Compte", "Changer mon mot de passe"],
 };

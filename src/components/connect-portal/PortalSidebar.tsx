@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { KeyRound, LayoutDashboard, ListOrdered, LogOut, ShieldCheck, Webhook } from "lucide-react";
+import { History, KeyRound, LayoutDashboard, ListOrdered, Lock, LogOut, ShieldCheck, Users, Webhook } from "lucide-react";
 import { BrandMark } from "@/components/ui/BrandMark";
-import { usePortalAuth } from "@/lib/connect-portal-auth";
+import { isPortalManager, PORTAL_ROLE_LABELS, usePortalAuth } from "@/lib/connect-portal-auth";
 import { setPortalMode, type PortalMode } from "@/lib/connect-portal-api-client";
 import { usePortalMode } from "./usePortalMode";
 
@@ -13,7 +13,11 @@ const NAV_ITEMS = [
   { href: "/connect/portal/transactions", label: "Transactions", icon: ListOrdered },
   { href: "/connect/portal/api-keys", label: "Clés API", icon: KeyRound },
   { href: "/connect/portal/webhooks", label: "Webhooks", icon: Webhook },
-  { href: "/connect/portal/activation", label: "Paiements réels", icon: ShieldCheck },
+  // Réservés aux propriétaires/administrateurs (le serveur refuse les autres rôles).
+  { href: "/connect/portal/activation", label: "Paiements réels", icon: ShieldCheck, managerOnly: true },
+  { href: "/connect/portal/team", label: "Équipe", icon: Users, managerOnly: true },
+  { href: "/connect/portal/audit", label: "Journal", icon: History, managerOnly: true },
+  { href: "/connect/portal/security", label: "Sécurité", icon: Lock },
 ];
 
 export function PortalSidebar() {
@@ -44,6 +48,8 @@ export function PortalSidebar() {
       {user && (
         <div style={{ padding: "0 1.1rem 0.75rem", color: "rgba(255,255,255,0.65)", fontSize: "0.75rem" }}>
           {user.platform_name}
+          <br />
+          {user.email} · {PORTAL_ROLE_LABELS[user.role]}
         </div>
       )}
 
@@ -78,7 +84,7 @@ export function PortalSidebar() {
       )}
 
       <nav className="admin-sidebar-nav" aria-label="Sections portail Connect">
-        {NAV_ITEMS.map((item) => {
+        {NAV_ITEMS.filter((item) => !("managerOnly" in item) || isPortalManager(user)).map((item) => {
           const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href);
           const Icon = item.icon;
           return (

@@ -21,6 +21,28 @@ export interface PortalUser {
   platform_slug: string;
   /** Live activé par XaalisPay : sinon le portail ne montre que le mode test. */
   platform_live_enabled: boolean;
+  /** Rôle dans l'équipe (voir backend apps/connect/portal_roles.py). */
+  role: PortalRole;
+  mfa_enabled: boolean;
+}
+
+export type PortalRole = "owner" | "admin" | "developer" | "viewer";
+
+export const PORTAL_ROLE_LABELS: Record<PortalRole, string> = {
+  owner: "Propriétaire",
+  admin: "Administrateur",
+  developer: "Développeur",
+  viewer: "Lecture seule",
+};
+
+/** Équipe, journal d'audit, activation live, mouvements de fonds. */
+export function isPortalManager(user: PortalUser | null): boolean {
+  return user?.role === "owner" || user?.role === "admin";
+}
+
+/** Clés API, webhooks, création de données (tout sauf lecture seule). */
+export function canPortalBuild(user: PortalUser | null): boolean {
+  return Boolean(user) && user?.role !== "viewer";
 }
 
 /** Inscription self-service (voir backend apps/connect/signup.py). */
@@ -39,13 +61,18 @@ export interface PortalSignupPayload {
 interface PortalAuthResult {
   ok: boolean;
   error?: string;
+  /** Mot de passe correct mais double authentification active : à passer
+   * à completeMfa avec le code. */
+  mfaToken?: string;
 }
 
 interface PortalAuthContextValue {
   user: PortalUser | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<PortalAuthResult>;
+  completeMfa: (mfaToken: string, code: string) => Promise<PortalAuthResult>;
   signup: (payload: PortalSignupPayload) => Promise<PortalAuthResult>;
+  acceptInvitation: (token: string, displayName: string, password: string) => Promise<PortalAuthResult>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -86,15 +113,19 @@ export function PortalAuthProvider({ children }: { children: ReactNode }) {
     })();
   }, []);
 
-  const login = useCallback(async (email: string, password: string): Promise<PortalAuthResult> => {
-    const res = await fetch("/api/connect-portal/auth/login", {
+  /** POST vers une route Next qui ouvre une session portail (cookie httpOnly). */
+  const openSession = useCallback(async (url: string, body: unknown, fallback: string): Promise<PortalAuthResult> => {
+    const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      return { ok: false, error: extractApiError(data, "Connexion échouée") };
+      return { ok: false, error: extractApiError(data, fallback) };
+    }
+    if (data.mfa_required) {
+      return { ok: false, mfaToken: data.mfa_token as string };
     }
     setPortalApiAccessToken(data.access);
     syncModeWithUser(data.user);
@@ -102,21 +133,32 @@ export function PortalAuthProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   }, []);
 
-  const signup = useCallback(async (payload: PortalSignupPayload): Promise<PortalAuthResult> => {
-    const res = await fetch("/api/connect-portal/auth/signup", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      return { ok: false, error: extractApiError(data, "Inscription impossible") };
-    }
-    setPortalApiAccessToken(data.access);
-    syncModeWithUser(data.user);
-    setUser(data.user);
-    return { ok: true };
-  }, []);
+  const login = useCallback(
+    (email: string, password: string) =>
+      openSession("/api/connect-portal/auth/login", { email, password }, "Connexion échouée"),
+    [openSession]
+  );
+
+  const completeMfa = useCallback(
+    (mfaToken: string, code: string) =>
+      openSession("/api/connect-portal/auth/login/mfa", { mfa_token: mfaToken, code }, "Code incorrect"),
+    [openSession]
+  );
+
+  const signup = useCallback(
+    (payload: PortalSignupPayload) => openSession("/api/connect-portal/auth/signup", payload, "Inscription impossible"),
+    [openSession]
+  );
+
+  const acceptInvitation = useCallback(
+    (token: string, displayName: string, password: string) =>
+      openSession(
+        "/api/connect-portal/auth/invitations/accept",
+        { token, display_name: displayName, password },
+        "Invitation impossible à accepter"
+      ),
+    [openSession]
+  );
 
   const logout = useCallback(async () => {
     await fetch("/api/connect-portal/auth/logout", { method: "POST" }).catch(() => {});
@@ -131,7 +173,7 @@ export function PortalAuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <PortalAuthContext.Provider value={{ user, loading, login, signup, logout, refreshUser }}>
+    <PortalAuthContext.Provider value={{ user, loading, login, completeMfa, signup, acceptInvitation, logout, refreshUser }}>
       {children}
     </PortalAuthContext.Provider>
   );

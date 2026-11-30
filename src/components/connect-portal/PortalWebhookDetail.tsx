@@ -1,24 +1,35 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { canPortalBuild, usePortalAuth } from "@/lib/connect-portal-auth";
 import { portalApiFetch } from "@/lib/connect-portal-api-client";
 import { formatPortalDate, type PortalWebhookDelivery } from "./portal-types";
 
 export function PortalWebhookDetail({ endpointId, onClose }: { endpointId: string; onClose: () => void }) {
   const [deliveries, setDeliveries] = useState<PortalWebhookDelivery[]>([]);
   const [loading, setLoading] = useState(true);
+  const [notice, setNotice] = useState("");
+  const { user } = usePortalAuth();
+  const base = `/api/v1/connect/portal/webhook-endpoints/${endpointId}`;
+
+  const load = useCallback(async () => {
+    const res = await portalApiFetch(`${base}/deliveries`);
+    if (res.ok) setDeliveries(await res.json());
+    setLoading(false);
+  }, [base]);
 
   useEffect(() => {
-    let cancelled = false;
-    portalApiFetch(`/api/v1/connect/portal/webhook-endpoints/${endpointId}/deliveries`).then(async (res) => {
-      if (cancelled) return;
-      if (res.ok) setDeliveries(await res.json());
-      setLoading(false);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [endpointId]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- chargement initial
+    load();
+  }, [load]);
+
+  // Test et renvoi : la livraison part en arrière-plan ; on recharge la liste.
+  const send = async (path: string, done: string) => {
+    setNotice("");
+    const res = await portalApiFetch(`${base}${path}`, { method: "POST" });
+    setNotice(res.ok ? done : "Envoi impossible.");
+    await load();
+  };
 
   return (
     <div className="admin-modal-backdrop" onClick={onClose}>
@@ -29,6 +40,15 @@ export function PortalWebhookDetail({ endpointId, onClose }: { endpointId: strin
             ×
           </button>
         </header>
+
+        {canPortalBuild(user) && (
+          <div className="admin-filters" style={{ padding: "0.75rem 1rem" }}>
+            <button type="button" className="btn-secondary" onClick={() => send("/test", "Événement de test envoyé.")}>
+              Envoyer un événement de test
+            </button>
+            {notice && <span className="text-muted text-sm">{notice}</span>}
+          </div>
+        )}
 
         {loading ? (
           <p className="admin-empty">Chargement…</p>
@@ -44,6 +64,7 @@ export function PortalWebhookDetail({ endpointId, onClose }: { endpointId: strin
                   <th>Tentatives</th>
                   <th>Dernière erreur</th>
                   <th>Date</th>
+                  <th />
                 </tr>
               </thead>
               <tbody>
@@ -60,6 +81,17 @@ export function PortalWebhookDetail({ endpointId, onClose }: { endpointId: strin
                     <td>{d.attempts}</td>
                     <td className="admin-dispute-reason">{d.last_error || "—"}</td>
                     <td>{formatPortalDate(d.created_at)}</td>
+                    <td>
+                      {canPortalBuild(user) && (
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          onClick={() => send(`/deliveries/${d.id}/resend`, "Livraison renvoyée.")}
+                        >
+                          Renvoyer
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>

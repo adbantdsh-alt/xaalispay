@@ -27,9 +27,10 @@ export async function redirectIfLoggedOut(request: NextRequest) {
   // REFRESH_COOKIE_NAME — une session vendeur/admin ne doit jamais donner
   // accès au portail, et réciproquement. Même garde-fou anti-boucle que
   // /admin/login ci-dessus pour /connect/portal/login.
-  // /connect/portal/signup : inscription self-service, donc par définition
-  // sans session.
-  if (pathname === "/connect/portal/login" || pathname === "/connect/portal/signup") {
+  // signup (inscription self-service) et invitation (acceptation par un
+  // nouveau membre) : par définition sans session.
+  const PUBLIC_PORTAL_PATHS = ["/connect/portal/login", "/connect/portal/signup", "/connect/portal/invitation"];
+  if (PUBLIC_PORTAL_PATHS.includes(pathname)) {
     return NextResponse.next();
   }
   if (pathname.startsWith("/connect/portal")) {

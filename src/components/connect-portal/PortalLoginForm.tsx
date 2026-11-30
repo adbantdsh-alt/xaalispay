@@ -9,7 +9,10 @@ import { usePortalAuth } from "@/lib/connect-portal-auth";
 export function PortalLoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { login } = usePortalAuth();
+  const { login, completeMfa } = usePortalAuth();
+  // Étape 2 : mot de passe accepté, double authentification à fournir.
+  const [mfaToken, setMfaToken] = useState<string | null>(null);
+  const [code, setCode] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -19,8 +22,12 @@ export function PortalLoginForm() {
     e.preventDefault();
     setError("");
     setLoading(true);
-    const result = await login(email.trim(), password);
+    const result = mfaToken ? await completeMfa(mfaToken, code.trim()) : await login(email.trim(), password);
     setLoading(false);
+    if (result.mfaToken) {
+      setMfaToken(result.mfaToken);
+      return;
+    }
     if (!result.ok) {
       setError(result.error || "Connexion échouée");
       return;
@@ -48,6 +55,23 @@ export function PortalLoginForm() {
         className="surface-card mt-6 animate-fade-up-d2"
         style={{ display: "flex", flexDirection: "column", gap: "1rem" }}
       >
+        {mfaToken ? (
+          <div>
+            <label className="mb-1.5 block text-sm font-medium" htmlFor="portal-mfa-code">
+              Code de votre application d&apos;authentification (ou code de secours)
+            </label>
+            <input
+              id="portal-mfa-code"
+              className="input-field"
+              autoComplete="one-time-code"
+              autoFocus
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              required
+            />
+          </div>
+        ) : (
+          <>
         <div>
           <label className="mb-1.5 block text-sm font-medium" htmlFor="portal-email">
             Email
@@ -76,6 +100,8 @@ export function PortalLoginForm() {
             required
           />
         </div>
+          </>
+        )}
 
         {error && (
           <p className="alert-danger" role="alert">
@@ -83,8 +109,12 @@ export function PortalLoginForm() {
           </p>
         )}
 
-        <button type="submit" disabled={loading || !email || !password} className="btn-primary">
-          {loading ? "Connexion…" : "Se connecter"}
+        <button
+          type="submit"
+          disabled={loading || (mfaToken ? !code.trim() : !email || !password)}
+          className="btn-primary"
+        >
+          {loading ? "Connexion…" : mfaToken ? "Valider" : "Se connecter"}
         </button>
       </form>
 

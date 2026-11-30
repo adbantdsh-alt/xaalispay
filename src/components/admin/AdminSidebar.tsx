@@ -68,6 +68,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { href: "/admin/connect/platforms", label: "Plateformes", icon: Layers },
       { href: "/admin/connect/requests", label: "Demandes bêta", icon: Inbox },
       { href: "/admin/connect/activations", label: "Activations live", icon: ShieldCheck },
+      { href: "/admin/connect/risk", label: "Risque", icon: ShieldAlert },
     ],
   },
 ];

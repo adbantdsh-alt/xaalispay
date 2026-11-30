@@ -197,6 +197,7 @@ export default function ConnectDocsPage() {
             <a href="#authentification">Authentification</a>
             <a className="docs-nav-sub" href="#cles-api">Clés API</a>
             <a className="docs-nav-sub" href="#portail">Portail self-serve</a>
+            <a className="docs-nav-sub" href="#equipe">Équipe &amp; sécurité</a>
             <a href="#webhooks">Webhooks</a>
             <a className="docs-nav-sub" href="#signature">Vérifier la signature</a>
             <a className="docs-nav-sub" href="#evenements">Catalogue d&apos;événements</a>
@@ -726,17 +727,29 @@ pending_payment ─┴─ transaction.funded ─► funded              cancelle
             <li>La clé n&apos;est montrée <strong>qu&apos;une fois</strong>, à sa création. XaalisPay ne stocke que son hash — en cas de perte, il faut en régénérer une.</li>
             <li>Requête sans clé valide → <code>401</code>. Une clé révoquée est traitée comme invalide, même <code>401</code>.</li>
           </ul>
-          <Callout kind="danger" title="Scopes non appliqués">
-            <code>scopes</code> existe sur la clé à la création mais n&apos;est pas encore
-            appliqué côté serveur : n&apos;importe quelle clé active a accès à toute l&apos;API
-            de sa plateforme, quels que soient les scopes déclarés. Ne construisez pas de
-            contrôle d&apos;accès dessus pour l&apos;instant.
-          </Callout>
+          <h3 className="docs-h3" id="scopes">Permissions d&apos;une clé (scopes)</h3>
+          <p>
+            Une clé <strong>sans scope</strong> a accès à toute l&apos;API de votre plateforme. Pour
+            limiter une clé (ex. un service qui ne fait que lire), choisissez ses scopes à la
+            création ; une requête hors permissions répond <code>403</code>.
+          </p>
+          <div className="docs-table-wrap">
+            <table className="docs-table">
+              <thead><tr><th>Scope</th><th>Autorise</th></tr></thead>
+              <tbody>
+                <tr><td><code>read</code></td><td>Toutes les lectures (<code>GET</code>).</td></tr>
+                <tr><td><code>accounts:write</code></td><td>Créer / modifier des comptes connectés.</td></tr>
+                <tr><td><code>transactions:write</code></td><td>Créer des transactions, simuler un paiement (test), renvoyer le code de livraison.</td></tr>
+                <tr><td><code>funds:write</code></td><td>Libérer, rembourser, contester, confirmer une livraison, retirer (payouts).</td></tr>
+                <tr><td><code>webhooks:write</code></td><td>Créer des endpoints webhook.</td></tr>
+              </tbody>
+            </table>
+          </div>
 
           <h3 className="docs-h3">Rotation</h3>
           <ul>
             <li><strong>Sans portail</strong> : contactez XaalisPay pour générer une nouvelle clé et révoquer l&apos;ancienne.</li>
-            <li><strong>Avec portail</strong> : <span className="docs-method docs-method-post">POST</span><code>/connect/portal/api-keys</code> (création, secret montré une fois) et <span className="docs-method docs-method-post">POST</span><code>/connect/portal/api-keys/{"{id}"}/revoke</code> — la révocation est immédiate et irréversible.</li>
+            <li><strong>Avec portail</strong> : <span className="docs-method docs-method-post">POST</span><code>/connect/portal/api-keys</code> <code>{"{label, mode, scopes}"}</code> (création, secret montré une fois) et <span className="docs-method docs-method-post">POST</span><code>/connect/portal/api-keys/{"{id}"}/revoke</code> — la révocation est immédiate et irréversible.</li>
           </ul>
 
           <h2 className="docs-h2" id="portail">Portail self-serve</h2>
@@ -754,6 +767,32 @@ pending_payment ─┴─ transaction.funded ─► funded              cancelle
             et suppose un flux de refresh, une clé API non.
           </p>
 
+          <h3 className="docs-h3" id="equipe">Équipe, rôles et sécurité</h3>
+          <ul>
+            <li>
+              <strong>Rôles</strong> — <em>Propriétaire</em> : tout, y compris gérer les
+              propriétaires ; <em>Administrateur</em> : tout sauf les propriétaires ;{" "}
+              <em>Développeur</em> : clés API, webhooks et données, sans mouvements de fonds
+              (libération, remboursement, litige, retrait) ni équipe ; <em>Lecture seule</em>.
+              Une action hors rôle répond <code>403</code>. Les clés API ne sont pas concernées
+              (voir <a href="#scopes">scopes</a>).
+            </li>
+            <li>
+              <strong>Invitations</strong> — un propriétaire ou administrateur crée un lien
+              d&apos;invitation à usage unique (valable 7 jours) et le transmet lui-même à la
+              personne invitée.
+            </li>
+            <li>
+              <strong>Double authentification</strong> — chaque membre peut l&apos;activer
+              (application TOTP : Google Authenticator, Authy…) ; 8 codes de secours sont
+              fournis à l&apos;activation. Elle est alors demandée à chaque connexion.
+            </li>
+            <li>
+              <strong>Journal d&apos;activité</strong> — clés, webhooks, équipe, sécurité :
+              consultable par les propriétaires et administrateurs.
+            </li>
+          </ul>
+
           <h3 className="docs-h3">Endpoints portail (<code>/api/v1/connect/portal/…</code>)</h3>
           <div className="docs-table-wrap">
             <table className="docs-table">
@@ -768,6 +807,9 @@ pending_payment ─┴─ transaction.funded ─► funded              cancelle
                 <tr><td><span className="docs-method docs-method-post">POST</span><code>api-keys/{"{id}"}/revoke</code></td><td>Révoque une clé.</td></tr>
                 <tr><td><span className="docs-method docs-method-get">GET</span>/<span className="docs-method docs-method-patch">PATCH</span><code>webhook-endpoints/{"{id}"}</code></td><td>Détail / édition (URL, activé, événements souscrits).</td></tr>
                 <tr><td><span className="docs-method docs-method-get">GET</span><code>webhook-endpoints/{"{id}"}/deliveries</code></td><td>200 dernières tentatives de livraison.</td></tr>
+                <tr><td><span className="docs-method docs-method-post">POST</span><code>webhook-endpoints/{"{id}"}/deliveries/{"{delivery_id}"}/resend</code></td><td>Renvoie une livraison (même <code>id</code> d&apos;événement : votre idempotence s&apos;applique).</td></tr>
+                <tr><td><span className="docs-method docs-method-post">POST</span><code>webhook-endpoints/{"{id}"}/test</code></td><td>Envoie un événement <code>webhook.test</code> signé, quels que soient les événements souscrits.</td></tr>
+                <tr><td><span className="docs-method docs-method-post">POST</span><code>auth/login/mfa</code></td><td><code>{"{mfa_token, code}"}</code> — 2e étape si <code>auth/login</code> a répondu <code>{"{mfa_required: true, mfa_token}"}</code>.</td></tr>
               </tbody>
             </table>
           </div>
@@ -861,6 +903,7 @@ X-XaalisPay-Event: transaction.released
                 <tr><td><code>transaction.disputed</code></td><td>La transaction est bloquée en litige (<code>/dispute</code>).</td></tr>
                 <tr><td><code>payout.succeeded</code></td><td>Un retrait vers l&apos;opérateur mobile money a réussi.</td></tr>
                 <tr><td><code>payout.failed</code></td><td>Un retrait a échoué (solde recrédité automatiquement).</td></tr>
+                <tr><td><code>webhook.test</code></td><td>Événement de test envoyé depuis le portail (aucun effet ; à acquitter en 2xx).</td></tr>
               </tbody>
             </table>
           </div>

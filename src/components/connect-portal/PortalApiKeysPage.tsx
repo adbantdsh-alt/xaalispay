@@ -1,10 +1,19 @@
 "use client";
 
-import { usePortalAuth } from "@/lib/connect-portal-auth";
+import { canPortalBuild, usePortalAuth } from "@/lib/connect-portal-auth";
 import { useEffect, useState } from "react";
 import { extractApiError } from "@/lib/api-client";
 import { portalApiFetch } from "@/lib/connect-portal-api-client";
 import { formatPortalDate, type PortalAPIKey } from "./portal-types";
+
+// Miroir de apps/connect/api_scopes.py. Aucune case cochée = accès complet.
+const SCOPES: [string, string][] = [
+  ["read", "Lecture"],
+  ["accounts:write", "Comptes connectés (écriture)"],
+  ["transactions:write", "Transactions (création)"],
+  ["funds:write", "Mouvements de fonds (libération, remboursement, retrait)"],
+  ["webhooks:write", "Endpoints webhook (création)"],
+];
 
 export function PortalApiKeysPage() {
   const [keys, setKeys] = useState<PortalAPIKey[]>([]);
@@ -12,6 +21,8 @@ export function PortalApiKeysPage() {
   const [label, setLabel] = useState("");
   const { user } = usePortalAuth();
   const [mode, setMode] = useState<"test" | "live">("test");
+  const [restricted, setRestricted] = useState(false);
+  const [scopes, setScopes] = useState<string[]>(["read"]);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
   const [revealedKey, setRevealedKey] = useState<string | null>(null);
@@ -24,8 +35,8 @@ export function PortalApiKeysPage() {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- chargement initial
     fetchKeys();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const createKey = async (e: React.FormEvent) => {
@@ -34,7 +45,7 @@ export function PortalApiKeysPage() {
     setCreating(true);
     const res = await portalApiFetch("/api/v1/connect/portal/api-keys", {
       method: "POST",
-      body: JSON.stringify({ label, mode }),
+      body: JSON.stringify({ label, mode, scopes: restricted ? scopes : [] }),
     });
     const data = await res.json().catch(() => ({}));
     setCreating(false);
@@ -68,6 +79,7 @@ export function PortalApiKeysPage() {
         </div>
       )}
 
+      {canPortalBuild(user) && (
       <article className="admin-card">
         <h2 className="admin-card-title">Créer une clé API</h2>
         <form onSubmit={createKey} className="admin-filters" style={{ alignItems: "flex-end" }}>
@@ -98,12 +110,32 @@ export function PortalApiKeysPage() {
               {user?.platform_live_enabled && <option value="live">Live</option>}
             </select>
           </div>
-          <button type="submit" className="btn-primary" disabled={creating}>
+          <button type="submit" className="btn-primary" disabled={creating || (restricted && scopes.length === 0)}>
             {creating ? "Création…" : "Créer"}
           </button>
         </form>
+        <fieldset style={{ marginTop: "0.75rem", display: "flex", flexDirection: "column", gap: "0.35rem" }}>
+          <label style={{ display: "flex", gap: "0.5rem" }}>
+            <input type="checkbox" checked={restricted} onChange={(e) => setRestricted(e.target.checked)} />
+            Restreindre les permissions de cette clé (sinon : accès complet)
+          </label>
+          {restricted &&
+            SCOPES.map(([value, scopeLabel]) => (
+              <label key={value} style={{ display: "flex", gap: "0.5rem", marginLeft: "1.5rem" }}>
+                <input
+                  type="checkbox"
+                  checked={scopes.includes(value)}
+                  onChange={(e) =>
+                    setScopes((s) => (e.target.checked ? [...s, value] : s.filter((v) => v !== value)))
+                  }
+                />
+                {scopeLabel}
+              </label>
+            ))}
+        </fieldset>
         {error && <p className="alert-danger" role="alert">{error}</p>}
       </article>
+      )}
 
       <article className="admin-card">
         <h2 className="admin-card-title">Clés API</h2>
@@ -130,7 +162,11 @@ export function PortalApiKeysPage() {
                   <tr key={k.id}>
                     <td className="admin-mono">{k.key_prefix}</td>
                     <td>{k.label || "—"}</td>
-                    <td>{k.mode}</td>
+                    <td>
+                      {k.mode}
+                      <br />
+                      <span className="text-muted text-sm">{k.scopes.length ? k.scopes.join(", ") : "accès complet"}</span>
+                    </td>
                     <td>{formatPortalDate(k.last_used_at)}</td>
                     <td>{formatPortalDate(k.created_at)}</td>
                     <td>
