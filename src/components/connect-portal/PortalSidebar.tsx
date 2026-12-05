@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { History, KeyRound, LayoutDashboard, ListOrdered, Lock, LogOut, ShieldCheck, Users, Webhook } from "lucide-react";
+import { History, KeyRound, LayoutDashboard, ListOrdered, Lock, LogOut, ShieldCheck, Users, Wallet, Webhook } from "lucide-react";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { isPortalManager, PORTAL_ROLE_LABELS, usePortalAuth } from "@/lib/connect-portal-auth";
 import { setPortalMode, type PortalMode } from "@/lib/connect-portal-api-client";
@@ -14,6 +14,7 @@ const NAV_ITEMS = [
   { href: "/connect/portal/api-keys", label: "Clés API", icon: KeyRound },
   { href: "/connect/portal/webhooks", label: "Webhooks", icon: Webhook },
   // Réservés aux propriétaires/administrateurs (le serveur refuse les autres rôles).
+  { href: "/connect/portal/topups", label: "Trésorerie", icon: Wallet, managerOnly: true },
   { href: "/connect/portal/activation", label: "Paiements réels", icon: ShieldCheck, managerOnly: true },
   { href: "/connect/portal/team", label: "Équipe", icon: Users, managerOnly: true },
   { href: "/connect/portal/audit", label: "Journal", icon: History, managerOnly: true },

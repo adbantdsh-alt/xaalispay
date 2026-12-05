@@ -21,6 +21,9 @@ export type PlatformRisk = {
     payouts_last_24h: number;
     payouts_daily_average: number;
     payout_spike_ratio: number | null;
+    topups_7d?: number;
+    payouts_7d?: number;
+    payout_phones_7d?: number;
   };
 };
 
@@ -69,6 +72,10 @@ export function RiskDetails({ risk }: { risk: PlatformRisk }) {
           {
             label: "Retraits 24 h / moyenne journalière",
             value: `${formatCurrency(m.payouts_last_24h)} / ${formatCurrency(m.payouts_daily_average)}`,
+          },
+          {
+            label: "Recharges / retraits (7 j)",
+            value: `${formatCurrency(m.topups_7d ?? 0)} / ${formatCurrency(m.payouts_7d ?? 0)} vers ${m.payout_phones_7d ?? 0} numéro(s)`,
           },
         ]}
       />

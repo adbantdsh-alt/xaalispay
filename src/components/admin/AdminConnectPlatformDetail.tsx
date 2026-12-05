@@ -51,6 +51,7 @@ function adaptDetail(data: any): ConnectPlatformDetail {
     },
     risk: data.risk,
     recentAuditEvents: data.recent_audit_events,
+    recentTopups: data.recent_topups ?? [],
     balances: data.balances,
     revenueTotal: data.revenue_total,
     bictorysFeesTotal: data.bictorys_fees_total,
@@ -215,6 +216,25 @@ export function AdminConnectPlatformDetail({ platformId, onClose }: { platformId
               </ul>
             )}
           </DetailSection>
+          <DetailSection title={`Recharges de trésorerie · ${detail.recentTopups.length}`}>
+            {detail.recentTopups.length === 0 ? (
+              <p className="ax-muted">Aucune recharge.</p>
+            ) : (
+              <ul className="ax-list">
+                {detail.recentTopups.map((t) => (
+                  <li key={t.id}>
+                    <span className="ax-list-main">
+                      <span className="ax-list-title">{formatAdminDate(t.created_at)}</span>
+                      <span className="ax-list-sub">{t.created_by_email || "clé API"}</span>
+                    </span>
+                    <span className="ax-list-amount admin-mono">{formatCurrency(t.amount)}</span>
+                    <StatusPill tone={toneForStatus(t.status)} label={t.status === "succeeded" ? "Créditée" : t.status === "failed" ? "Échouée" : "En attente"} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </DetailSection>
+
           <DetailSection title={`Activité récente du portail · ${detail.recentAuditEvents.length}`}>
             {detail.recentAuditEvents.length === 0 ? (
               <p className="ax-muted">Aucune action enregistrée.</p>
