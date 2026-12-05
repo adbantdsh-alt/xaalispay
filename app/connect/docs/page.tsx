@@ -191,6 +191,7 @@ export default function ConnectDocsPage() {
             <a className="docs-nav-sub" href="#split-releases">Libération partielle</a>
             <a className="docs-nav-sub" href="#statuts">Cycle de vie &amp; statuts</a>
             <a className="docs-nav-sub" href="#mode-test">Mode test (bac à sable)</a>
+            <a className="docs-nav-sub" href="#tresorerie">Recharge &amp; crédits</a>
           </div>
           <div className="docs-nav-group">
             <div className="docs-nav-label">Référence</div>
@@ -409,6 +410,33 @@ export default function ConnectDocsPage() {
             recrédité, <code>payout.failed</code>). <strong>Code de livraison</strong> : aucun SMS
             n&apos;est envoyé en test ; lisez le code dans <code>delivery_code</code>.
           </p>
+
+          <h2 className="docs-h2" id="tresorerie">Recharge de trésorerie et crédits</h2>
+          <p>
+            Pour financer une offre (promo, cashback, bonus…), votre plateforme peut{" "}
+            <strong>recharger sa trésorerie</strong> par mobile money, puis{" "}
+            <strong>créditer ses comptes connectés</strong> (vos utilisateurs), qui retirent ensuite
+            normalement. Réservé aux propriétaires/administrateurs dans le portail et aux clés ayant le
+            scope <code>funds:write</code>.
+          </p>
+          <div className="docs-table-wrap">
+            <table className="docs-table">
+              <thead><tr><th>Endpoint</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td><span className="docs-method docs-method-post">POST</span><code>/topups</code></td><td><code>{"{amount, payer: {phone, name}, payment_method?, otp?, success_url?, error_url?}"}</code> → recharge + <code>checkout_url</code> à ouvrir pour payer.</td></tr>
+                <tr><td><span className="docs-method docs-method-get">GET</span><code>/topups</code>, <code>/topups/{"{id}"}</code></td><td>Recharges du mode courant (<code>pending</code>, <code>succeeded</code>, <code>failed</code>).</td></tr>
+                <tr><td><span className="docs-method docs-method-get">GET</span><code>/topups/summary</code></td><td>Solde disponible de la trésorerie, plafonds, montant rechargé ce mois-ci.</td></tr>
+                <tr><td><span className="docs-method docs-method-post">POST</span><code>/accounts/{"{id}"}/credits</code></td><td><code>{"{amount, reason, external_ref?, metadata?}"}</code> — crédite le compte depuis la trésorerie. Un <code>external_ref</code> déjà utilisé rend le crédit existant (200) sans redébiter.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <ul>
+            <li>Les <strong>frais d&apos;encaissement</strong> XaalisPay s&apos;appliquent à la recharge : la trésorerie reçoit le montant net (<code>net_amount</code>).</li>
+            <li><strong>Plafonds</strong> par recharge et par mois ; les recharges réelles demandent l&apos;activation des paiements réels.</li>
+            <li>Un crédit est refusé si la trésorerie est insuffisante, et ne peut viser que vos propres comptes, du même mode (test/live).</li>
+            <li><strong>Mode test</strong> : recharge simulée (mêmes numéros de test que les paiements), <code>POST /topups/{"{id}"}/simulate-payment</code> pour forcer l&apos;issue.</li>
+            <li>Événements webhook : <code>topup.succeeded</code>, <code>topup.failed</code>, <code>account.credited</code>.</li>
+          </ul>
 
           <h2 className="docs-h2" id="comptes-connectes">Comptes connectés — types, hiérarchie et mise à jour</h2>
           <p>Un compte connecté (<code>ConnectedAccount</code>) porte un <code>kind</code> :</p>
@@ -903,6 +931,8 @@ X-XaalisPay-Event: transaction.released
                 <tr><td><code>transaction.disputed</code></td><td>La transaction est bloquée en litige (<code>/dispute</code>).</td></tr>
                 <tr><td><code>payout.succeeded</code></td><td>Un retrait vers l&apos;opérateur mobile money a réussi.</td></tr>
                 <tr><td><code>payout.failed</code></td><td>Un retrait a échoué (solde recrédité automatiquement).</td></tr>
+                <tr><td><code>topup.succeeded</code> / <code>topup.failed</code></td><td>Recharge de trésorerie créditée (montant net) ou échouée.</td></tr>
+                <tr><td><code>account.credited</code></td><td>Un compte connecté a été crédité depuis la trésorerie (<code>amount</code>, <code>reason</code>, <code>external_ref</code>).</td></tr>
                 <tr><td><code>webhook.test</code></td><td>Événement de test envoyé depuis le portail (aucun effet ; à acquitter en 2xx).</td></tr>
               </tbody>
             </table>

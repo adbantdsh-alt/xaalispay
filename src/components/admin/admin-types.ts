@@ -426,6 +426,7 @@ export interface ConnectPlatformDetail {
   /** Indicateurs de risque 30 j (voir AdminConnectRisk.tsx). */
   risk: import("./AdminConnectRisk").PlatformRisk;
   recentAuditEvents: { action: string; target: string; actor_email: string; created_at: string }[];
+  recentTopups: { id: string; amount: number; status: string; created_by_email: string; created_at: string }[];
   balances: ConnectSplitBalances;
   revenueTotal: number;
   bictorysFeesTotal: number;
