@@ -438,6 +438,43 @@ export default function ConnectDocsPage() {
             <li>Événements webhook : <code>topup.succeeded</code>, <code>topup.failed</code>, <code>account.credited</code>.</li>
           </ul>
 
+          <h3 className="docs-h3" id="tresorerie-parcours">Parcours type d&apos;une promo</h3>
+          <p>
+            <strong>Votre utilisateur final n&apos;a rien à faire chez XaalisPay</strong> : il n&apos;y a
+            ni compte ni interface. C&apos;est votre plateforme qui pilote tout, et l&apos;argent arrive
+            simplement sur son mobile money.
+          </p>
+          <ol>
+            <li><strong>Recharger la trésorerie</strong> (<code>POST /topups</code>, ou page « Trésorerie » du portail).</li>
+            <li>
+              <strong>Créer un compte connecté pour chaque utilisateur à récompenser</strong> (<code>POST /accounts</code>)
+              avec votre identifiant (<code>external_ref</code>) et son numéro mobile money — y compris pour
+              des acheteurs, si la promo leur est destinée.
+            </li>
+            <li><strong>Créditer le compte</strong> (<code>POST /accounts/{"{id}"}/credits</code>), avec un <code>external_ref</code> propre à la promo × utilisateur pour ne jamais créditer deux fois.</li>
+            <li><strong>Déclencher le retrait</strong> vers son mobile money (<code>POST /accounts/{"{id}"}/payouts</code>).</li>
+          </ol>
+          <Code lang="bash">{`# 2. Compte de l'utilisateur (une seule fois)
+curl -X POST $XAALISPAY_API/api/v1/connect/accounts \\
+  -H "Authorization: Bearer $SK" -H "Content-Type: application/json" \\
+  -d '{"external_ref": "user-42", "display_name": "Awa", "kind": "merchant",
+       "payout_method": "wave", "payout_phone": "+221771234567"}'
+
+# 3. Crédit de 500 F pour la promo
+curl -X POST $XAALISPAY_API/api/v1/connect/accounts/$ACCOUNT_ID/credits \\
+  -H "Authorization: Bearer $SK" -H "Content-Type: application/json" \\
+  -d '{"amount": 500, "reason": "Promo Tabaski", "external_ref": "tabaski-user-42"}'
+
+# 4. Retrait vers son Wave
+curl -X POST $XAALISPAY_API/api/v1/connect/accounts/$ACCOUNT_ID/payouts \\
+  -H "Authorization: Bearer $SK" -H "Content-Type: application/json" \\
+  -d '{"amount": 500}'`}</Code>
+          <p>
+            <strong>Portail ou API ?</strong> La page « Trésorerie » du portail permet de recharger et de
+            créditer à la main (geste ponctuel, test). Pour une promo à grande échelle, appelez l&apos;API
+            depuis votre serveur. Les frais de retrait habituels s&apos;appliquent à l&apos;étape 4.
+          </p>
+
           <h2 className="docs-h2" id="comptes-connectes">Comptes connectés — types, hiérarchie et mise à jour</h2>
           <p>Un compte connecté (<code>ConnectedAccount</code>) porte un <code>kind</code> :</p>
           <div className="docs-table-wrap">
